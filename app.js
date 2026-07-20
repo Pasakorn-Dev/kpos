@@ -24,6 +24,10 @@ const materialController = require('./controllers/materialController');
 const recipeController = require('./controllers/recipeController');
 const productController = require('./controllers/productController');
 
+const userRoutes = require('./routes/userRoutes'); // ดึง routes ที่แยกไว้
+const branchRoutes = require('./routes/branchRoutes');
+const productRoutes = require('./routes/productRoutes');
+
 // 🟢 3. โยน baseUrl เข้า app.locals เพื่อให้ทุกหน้า EJS เอาไปใช้ได้
 app.locals.baseUrl = baseUrl;
 
@@ -170,33 +174,15 @@ appRouter.get('/', (req, res) => {
 appRouter.get('/dashboard', requireAuth, loadMenus, dashboardController.showDashboard);
 
 // 🟢 หน้าตั้งค่ากลุ่มผู้ใช้
-appRouter.get('/user_list', requireAuth, loadMenus, checkPermission, userController.showUserList);
-appRouter.post('/api/add_user', requireAuth, userController.addUser);
-appRouter.get('/api/get_user/:id', requireAuth, userController.getUser);
-appRouter.post('/api/update_user', requireAuth, userController.updateUser);
-appRouter.post('/api/delete_user', requireAuth, userController.deleteUser);
-appRouter.post('/api/users_data', requireAuth, userController.getUsersData);
+appRouter.use(userRoutes);
 
-// ระบบจัดการสาขา
-appRouter.get('/branches', requireAuth, loadMenus, checkPermission, branchController.branchPage);
-appRouter.get('/api/branches', requireAuth, branchController.getBranches);
-appRouter.post('/api/branches/add', requireAuth, branchController.addBranch);
-appRouter.post('/api/branches/update/:id', requireAuth, branchController.updateBranch);
-appRouter.post('/api/branches/delete/:id', requireAuth, branchController.deleteBranch);
+// ระบบจัดการสาขา (mounted routes)
+appRouter.use(branchRoutes);
 
 // ==========================================
 // ระบบจัดการสินค้า (Product Management) - ร้านโชห่วย
 // ==========================================
-appRouter.get('/product_list', requireAuth, loadMenus, checkPermission, productController.showProductList);
-appRouter.post('/api/products_data', requireAuth, productController.getProductsData);
-appRouter.post('/api/products/add', requireAuth, productController.addProduct);
-appRouter.get('/api/products/get/:id', requireAuth, productController.getProduct);
-appRouter.post('/api/products/update', requireAuth, productController.updateProduct);
-appRouter.post('/api/products/delete', requireAuth, productController.deleteProduct);
-
-// API สำหรับโหลด Dropdown หมวดหมู่และหน่วยนับ (เรียกจาก Controller)
-appRouter.get('/api/categories', requireAuth, productController.getCategories);
-appRouter.get('/api/units', requireAuth, productController.getUnits);
+appRouter.use(productRoutes);
 
 /*
 // API สำหรับโหลด Dropdown หมวดหมู่และหน่วยนับ
