@@ -4,12 +4,12 @@
  * =============================================================================
  *
  * หลังล็อกอินสำเร็จ แอปจะเก็บข้อมูล user ใน req.session (ฝั่งเซิร์ฟเวอร์)
- * และส่ง "บัตรจำ" กลับเบราว์เซอร์เป็น Cookie (ชื่อ emis.sid)
+ * และส่ง "บัตรจำ" กลับเบราว์เซอร์เป็น Cookie (ชื่อ kpos.sid)
  *
  * ค่าที่ปรับได้ใน .env:
  *   SESSION_SECRET       — รหัสลับสำหรับเข้ารหัส session (production ต้องมี)
  *   SESSION_MAX_MINUTES  — อายุ session เป็นนาที (ค่าเริ่มต้น 30)
- *   SESSION_COOKIE_NAME  — ชื่อ cookie (ค่าเริ่มต้น emis.sid)
+ *   SESSION_COOKIE_NAME  — ชื่อ cookie (ค่าเริ่มต้น kpos.sid)
  *
  * ใช้ใน app.js:  app.use(createSessionMiddleware());
  * ใช้ตอน logout:  res.clearCookie(COOKIE_NAME, { path: '/' });
@@ -22,7 +22,7 @@ const session = require('express-session');
 // ชื่อ Cookie ที่เบราว์เซอร์เก็บ (ดูได้ใน DevTools > Application > Cookies)
 // ต้องใช้ชื่อเดียวกันตอน logout ด้วย ไม่งั้นลบ session ไม่หมด
 // -----------------------------------------------------------------------------
-const COOKIE_NAME = (process.env.SESSION_COOKIE_NAME || 'emis.sid').trim() || 'emis.sid';
+const COOKIE_NAME = (process.env.SESSION_COOKIE_NAME || 'kpos.sid').trim() || 'kpos.sid';
 
 /**
  * รหัสลับ (secret) — ใช้ sign/encrypt ข้อมูล session ใน cookie
@@ -39,15 +39,15 @@ function getSessionSecret() {
     // production ไม่ยอมรันโดยไม่มี secret (กันพลาด deploy แบบไม่ปลอดภัย)
     if (process.env.NODE_ENV === 'production') {
         throw new Error(
-            '[emis] SESSION_SECRET is required in production (at least 16 characters). Set it in .env'
+            '[kpos] SESSION_SECRET is required in production (at least 16 characters). Set it in .env'
         );
     }
 
     // development เท่านั้น: ใช้ค่า default ชั่วคราว + เตือนใน console
     console.warn(
-        '[emis] SESSION_SECRET missing or too short; using insecure development default. Set SESSION_SECRET in .env'
+        '[kpos] SESSION_SECRET missing or too short; using insecure development default. Set SESSION_SECRET in .env'
     );
-    return 'emis-dev-session-secret-not-for-production';
+    return 'kpos-dev-session-secret-not-for-production';
 }
 
 /**
@@ -97,7 +97,7 @@ function createSessionMiddleware() {
             // (ต้องมี app.set('trust proxy', true) + Nginx ส่ง X-Forwarded-Proto: https)
             secure: 'auto',
 
-            // cookie ใช้ได้ทุก path ใต้โดเมน (เช่น /emis/... และ /...)
+            // cookie ใช้ได้ทุก path ใต้โดเมน (เช่น /kpos/... และ /...)
             path: '/',
         },
     });
