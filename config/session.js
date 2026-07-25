@@ -17,6 +17,8 @@
  */
 require('dotenv').config();
 const session = require('express-session');
+const pgSession = require('connect-pg-simple')(session);
+const { Pool } = require('pg');
 
 // -----------------------------------------------------------------------------
 // ชื่อ Cookie ที่เบราว์เซอร์เก็บ (ดูได้ใน DevTools > Application > Cookies)
@@ -65,39 +67,41 @@ function sessionMaxAgeMs() {
     return 1000 * 60 * 30; // 30 นาที
 }
 
-/**
- * สร้าง middleware ของ express-session ให้ app.js เรียกใช้ครั้งเดียว
- * ทุก request หลัง middleware นี้จะมี req.session ให้ใช้ได้
- */
+// -----------------------------------------------------------------------------
+// 4. สร้าง Connection Pool ไปยัง PostgreSQL
+// -----------------------------------------------------------------------------
+const pgPool = new Pool({
+    host: process.env.DB_HOST,
+    port: process.env.DB_PORT,
+    user: process.env.DB_USER,
+    password: process.env.DB_PASS,
+    database: process.env.DB_NAME,
+});
+
+// -----------------------------------------------------------------------------
+// 5. ตั้งค่า Session Store ให้ชี้ไปที่ Postgres
+// -----------------------------------------------------------------------------
+const sessionStore = new pgSession({
+    pool: pgPool,                // ใช้ Connection Pool ที่สร้างไว้
+    tableName: 'session',        // ชื่อตารางที่จะเก็บข้อมูล
+    createTableIfMissing: true   // ให้สร้างตารางอัตโนมัติถ้ายังไม่มีใน DB
+});
+
+// -----------------------------------------------------------------------------
+// 6. สร้าง middleware ของ express-session
+// -----------------------------------------------------------------------------
 function createSessionMiddleware() {
     return session({
-        // ชื่อ cookie ในเบราว์เซอร์ (ไม่ใช่ connect.sid แบบ default)
         name: COOKIE_NAME,
-
-        // รหัสลับจาก .env — ห้าม hardcode ในโค้ด
         secret: getSessionSecret(),
-
-        // ไม่บันทึก session ซ้ำทุก request ถ้าไม่มีการเปลี่ยนแปลง (ประหยัดทรัพยากร)
+        store: sessionStore,      // <-- บันทึก Session ลง PostgreSQL ตรงนี้
         resave: false,
-
-        // ไม่สร้าง session ว่างให้คนที่ยังไม่ล็อกอิน (ลด cookie ขยะ)
         saveUninitialized: false,
-
         cookie: {
-            // อายุ cookie — หมดเวลาแล้วต้องล็อกอินใหม่
             maxAge: sessionMaxAgeMs(),
-
-            // true = JavaScript ในหน้าเว็บอ่าน cookie นี้ไม่ได้ (กัน XSS ขโมย session)
             httpOnly: true,
-
-            // lax = ส่ง cookie เมื่อคลิกลิงก์ภายในไซต์ปกติ; ลดการส่งไปข้ามไซต์แบบไม่จำเป็น
             sameSite: 'lax',
-
-            // auto = ใช้ Secure cookie เมื่อ request เป็น HTTPS
-            // (ต้องมี app.set('trust proxy', true) + Nginx ส่ง X-Forwarded-Proto: https)
             secure: 'auto',
-
-            // cookie ใช้ได้ทุก path ใต้โดเมน (เช่น /kpos/... และ /...)
             path: '/',
         },
     });
